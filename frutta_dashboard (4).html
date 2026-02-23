@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frutta | Sales Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #06080a;
+  --s1: #0c1117;
+  --s2: #111820;
+  --bdr: #1e3045;
+  --grn: #00e5a0;
+  --grn2: #00b87d;
+  --grnd: #003d28;
+  --amb: #f5a623;
+  --ambd: #3d2900;
+  --red: #ff4757;
+  --blu: #3d9eff;
+  --pur: #a259ff;
+  --txt: #e8f4f0;
+  --dim: #4a7a6a;
+  --fn: 'Syne', sans-serif;
+  --fb: 'Outfit', sans-serif;
+  --fm: 'Space Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--txt); font-family: var(--fb); min-height: 100vh; overflow-x: hidden; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0;
+  background-image: linear-gradient(rgba(0,229,160,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,160,0.025) 1px, transparent 1px);
+  background-size: 48px 48px; pointer-events: none;
+}
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse 60% 40% at 15% 10%, rgba(0,229,160,0.06) 0%, transparent 60%), radial-gradient(ellipse 40% 50% at 85% 90%, rgba(61,158,255,0.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+header {
+  position: relative; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px; height: 60px;
+  background: rgba(6,8,10,0.97); border-bottom: 1px solid var(--bdr);
+}
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo-icon { width: 34px; height: 34px; background: linear-gradient(135deg, var(--grn), var(--grn2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--fn); font-size: 18px; font-weight: 800; color: #06080a; }
+.logo-text { font-family: var(--fn); font-size: 22px; font-weight: 800; letter-spacing: 3px; }
+.logo-sub { font-size: 9px; letter-spacing: 3px; color: var(--dim); text-transform: uppercase; margin-top: -2px; }
+.hdr-right { display: flex; align-items: center; gap: 12px; }
+#date-lbl { font-family: var(--fm); font-size: 10px; color: var(--dim); }
+.file-chip { background: var(--grnd); border: 1px solid var(--grn2); border-radius: 6px; padding: 4px 12px; font-family: var(--fm); font-size: 10px; color: var(--grn); display: none; }
+.upload-btn { padding: 7px 18px; background: var(--grn); color: #06080a; border: none; border-radius: 7px; font-family: var(--fn); font-size: 12px; font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: all .2s; }
+.upload-btn:hover { background: var(--grn2); }
+nav { position: relative; z-index: 100; display: flex; border-bottom: 1px solid var(--bdr); background: rgba(12,17,23,0.98); padding: 0 32px; overflow-x: auto; gap: 0; }
+nav::-webkit-scrollbar { height: 2px; }
+.ntab { padding: 0 20px; height: 46px; font-family: var(--fn); font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; white-space: nowrap; transition: all .2s; display: flex; align-items: center; gap: 7px; }
+.ntab:hover { color: var(--txt); }
+.ntab.active { color: var(--grn); border-bottom-color: var(--grn); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
+.ntab.active .dot { opacity: 1; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.5} }
+main { position: relative; z-index: 5; padding: 28px 32px; max-width: 1600px; margin: 0 auto; }
+.view { display: none; }
+.view.active { display: block; animation: fadeUp .3s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.sh { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.sh-title { font-family: var(--fn); font-size: 34px; font-weight: 800; letter-spacing: 2px; line-height: 1; }
+.sh-badge { font-family: var(--fm); font-size: 9px; letter-spacing: 2px; padding: 4px 12px; border-radius: 20px; border: 1px solid; }
+.badge-grn { color: var(--grn); background: var(--grnd); border-color: var(--grn2); }
+.badge-amb { color: var(--amb); background: var(--ambd); border-color: #6b4800; }
+.sh-meta { font-size: 12px; color: var(--dim); margin-left: auto; font-family: var(--fm); }
+.kg { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.kc { background: var(--s1); border: 1px solid var(--bdr); border-radius: 14px; padding: 20px 22px; position: relative; overflow: hidden; transition: border-color .2s, transform .2s; }
+.kc:hover { border-color: var(--grn2); transform: translateY(-2px); }
+.kc::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--acc, var(--grn)), transparent); }
+.kc.a{--acc:var(--amb)} .kc.b{--acc:var(--blu)} .kc.r{--acc:var(--red)} .kc.p{--acc:var(--pur)}
+.kc-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+.kc-value { font-family: var(--fn); font-size: 36px; font-weight: 700; line-height: 1; color: var(--txt); }
+.c-grn{color:var(--grn)} .c-amb{color:var(--amb)} .c-blu{color:var(--blu)} .c-red{color:var(--red)} .c-pur{color:var(--pur)}
+.kc-sub { font-size: 11px; color: var(--dim); margin-top: 6px; font-family: var(--fm); }
+.cg { display: grid; gap: 16px; margin-bottom: 24px; }
+.cg-2 { grid-template-columns: 1fr 1fr; }
+.cg-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media(max-width:1000px){.cg-2,.cg-3{grid-template-columns:1fr}}
+.cc { background: var(--s1); border: 1px solid var(--bdr); border-radius: 14px; padding: 22px; }
+.cc-title { font-family: var(--fn); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.cc-title .acc { color: var(--grn); font-size: 14px; }
+.chart-wrap { position: relative; height: 220px; }
+.chart-wrap.tall { height: 300px; }
+.tb { background: var(--s1); border: 1px solid var(--bdr); border-radius: 14px; overflow: hidden; margin-bottom: 24px; }
+.tb-head { padding: 16px 22px 12px; border-bottom: 1px solid var(--bdr); font-family: var(--fn); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 10px; }
+.tb-count { font-family: var(--fm); font-size: 10px; color: var(--grn); margin-left: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--s2); }
+th { text-align: left; padding: 10px 16px; font-family: var(--fm); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #1e3a2e; border-bottom: 1px solid var(--bdr); white-space: nowrap; }
+td { padding: 11px 16px; border-bottom: 1px solid #0c1520; font-size: 12px; color: var(--txt); font-family: var(--fm); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(0,229,160,0.03); }
+.td-name { font-family: var(--fb); font-size: 13px; font-weight: 500; }
+.prog { display: flex; align-items: center; gap: 8px; }
+.prog-bar { flex: 1; height: 5px; background: var(--bdr); border-radius: 3px; overflow: hidden; min-width: 60px; }
+.prog-fill { height: 100%; border-radius: 3px; }
+.prog-val { font-size: 11px; min-width: 38px; text-align: right; font-family: var(--fm); }
+.conv-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-family: var(--fm); font-size: 10px; font-weight: 700; }
+.conv-good { background: rgba(0,229,160,.1); color: var(--grn); border: 1px solid var(--grn2); }
+.conv-mid  { background: rgba(245,166,35,.1); color: var(--amb); border: 1px solid #6b4800; }
+.conv-low  { background: rgba(255,71,87,.1);  color: var(--red); border: 1px solid #660020; }
+.gmd-banner { background: linear-gradient(135deg,var(--ambd),rgba(61,40,0,.4)); border: 1px solid #6b4800; border-radius: 14px; padding: 20px 26px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
+.gmd-banner-ico { font-size: 32px; }
+.gmd-banner h3 { font-family: var(--fn); font-size: 18px; font-weight: 700; color: var(--amb); }
+.gmd-banner p { font-size: 12px; color: #a07030; margin-top: 3px; font-family: var(--fm); }
+.top-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(190px,1fr)); gap: 12px; margin-bottom: 24px; }
+.top-card { background: var(--s2); border: 1px solid var(--bdr); border-radius: 12px; padding: 16px; transition: border-color .2s; }
+.top-card:hover { border-color: var(--grn2); }
+.top-card-rank { font-family: var(--fm); font-size: 9px; letter-spacing: 2px; color: var(--dim); margin-bottom: 6px; }
+.top-card-name { font-family: var(--fb); font-size: 13px; font-weight: 600; margin-bottom: 8px; line-height: 1.3; }
+.top-card-val { font-family: var(--fn); font-size: 24px; font-weight: 700; color: var(--grn); }
+.top-card-sub { font-family: var(--fm); font-size: 10px; color: var(--dim); margin-top: 3px; }
+.upload-zone { border: 2px dashed var(--bdr); border-radius: 16px; padding: 60px 40px; text-align: center; cursor: pointer; transition: all .3s; background: var(--s1); }
+.upload-zone:hover, .upload-zone.drag { border-color: var(--grn); background: rgba(0,229,160,.04); }
+.upload-zone input { display: none; }
+.schema-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; justify-content: center; }
+.schema-pill { background: var(--grnd); border: 1px solid var(--grn2); border-radius: 6px; padding: 4px 12px; font-family: var(--fm); font-size: 10px; color: var(--grn); }
+.empty { text-align: center; padding: 80px 30px; }
+.empty .ico { font-size: 52px; margin-bottom: 16px; filter: grayscale(1); }
+.empty h3 { font-size: 20px; color: var(--dim); margin-bottom: 8px; font-family: var(--fn); }
+.empty p { font-size: 13px; color: #1e3045; }
+#toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: var(--grn); color: #06080a; font-family: var(--fn); font-size: 13px; font-weight: 700; padding: 12px 24px; border-radius: 10px; opacity: 0; transform: translateY(10px); transition: all .3s; pointer-events: none; }
+#toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">F</div>
+    <div><div class="logo-text">FRUTTA</div><div class="logo-sub">Sales Intelligence Platform</div></div>
+  </div>
+  <div class="hdr-right">
+    <span id="date-lbl"></span>
+    <span id="file-chip" class="file-chip"></span>
+    <button class="upload-btn" onclick="document.getElementById('hdr-fi').click()">⬆ Upload Report</button>
+    <input type="file" id="hdr-fi" accept=".xlsx,.xls" style="display:none" onchange="handleFile(this.files[0])">
+  </div>
+</header>
+<nav>
+  <button class="ntab active" onclick="sw('ov',this)"><span class="dot"></span>Overview</button>
+  <button class="ntab" onclick="sw('gmd',this)"><span class="dot"></span>GMD View</button>
+  <button class="ntab" onclick="sw('north',this)"><span class="dot"></span>North</button>
+  <button class="ntab" onclick="sw('lagos',this)"><span class="dot"></span>Lagos</button>
+  <button class="ntab" onclick="sw('east',this)"><span class="dot"></span>East</button>
+  <button class="ntab" onclick="sw('west',this)"><span class="dot"></span>West</button>
+  <button class="ntab" onclick="sw('ka',this)"><span class="dot"></span>Key Account</button>
+  <button class="ntab" onclick="sw('upl',this)">⬆ Upload</button>
+</nav>
+<main>
+  <div id="view-ov" class="view active">
+    <div id="ov-empty" class="empty"><div class="ico">📊</div><h3>Upload your SmartSeller report</h3><p>Click "Upload Report" in the top right</p></div>
+    <div id="ov-body" style="display:none">
+      <div class="sh"><div class="sh-title">OVERVIEW</div><span class="sh-badge badge-grn">MTD</span><span class="sh-meta" id="ov-period"></span></div>
+      <div class="kg" id="ov-kpis"></div>
+      <div class="cg cg-2">
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Revenue by Region (₦)</div><div class="chart-wrap"><canvas id="ch-ov-rev"></canvas></div></div>
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Cases Sold by Region</div><div class="chart-wrap"><canvas id="ch-ov-cases"></canvas></div></div>
+      </div>
+      <div class="cg cg-2">
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Attendance by Region</div><div class="chart-wrap"><canvas id="ch-ov-att"></canvas></div></div>
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Conversion Rate % by Region</div><div class="chart-wrap"><canvas id="ch-ov-conv"></canvas></div></div>
+      </div>
+      <div class="tb">
+        <div class="tb-head"><span style="color:var(--grn)">▪</span> Full Region Summary</div>
+        <table><thead><tr><th>Region</th><th>MTD Revenue</th><th>Cases</th><th>Attendance</th><th>Outlets Met</th><th>Customers Sold</th><th>Conv. Rate</th><th>Rev. Share</th></tr></thead>
+        <tbody id="ov-tbl"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-gmd" class="view">
+    <div id="gmd-empty" class="empty"><div class="ico">👔</div><h3>Upload report to view GMD summary</h3></div>
+    <div id="gmd-body" style="display:none">
+      <div class="sh"><div class="sh-title">GMD VIEW</div><span class="sh-badge badge-amb">EXECUTIVE</span></div>
+      <div class="gmd-banner"><div class="gmd-banner-ico">📈</div><div><h3 id="gmd-headline"></h3><p id="gmd-subhead"></p></div></div>
+      <div class="kg" id="gmd-kpis"></div>
+      <div class="cg cg-3">
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Revenue by Region (₦)</div><div class="chart-wrap"><canvas id="ch-gmd-rev"></canvas></div></div>
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Cases by Region</div><div class="chart-wrap"><canvas id="ch-gmd-cases"></canvas></div></div>
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Conversion % by Region</div><div class="chart-wrap"><canvas id="ch-gmd-conv"></canvas></div></div>
+      </div>
+      <div class="cg cg-2">
+        <div class="cc"><div class="cc-title"><span class="acc">▪</span> Daily Revenue Trend — All Regions</div><div class="chart-wrap tall"><canvas id="ch-gmd-trend"></canvas></div></div>
+        <div class="cc" style="overflow:hidden">
+          <div class="cc-title"><span class="acc">▪</span> Region Scorecard</div>
+          <table><thead><tr><th>Region</th><th>Revenue</th><th>Cases</th><th>Attendance</th><th>Conv%</th></tr></thead>
+          <tbody id="gmd-tbl"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-north" class="view"><div id="rg-north"></div></div>
+  <div id="view-lagos" class="view"><div id="rg-lagos"></div></div>
+  <div id="view-east"  class="view"><div id="rg-east"></div></div>
+  <div id="view-west"  class="view"><div id="rg-west"></div></div>
+  <div id="view-ka"    class="view"><div id="rg-ka"></div></div>
+
+  <div id="view-upl" class="view">
+    <div class="sh"><div class="sh-title">UPLOAD</div></div>
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('dz-fi').click()">
+      <input type="file" id="dz-fi" accept=".xlsx,.xls" onchange="handleFile(this.files[0])">
+      <div style="font-size:52px;margin-bottom:16px">📂</div>
+      <h3 style="font-family:var(--fn);font-size:22px;font-weight:700;margin-bottom:10px">Drop your SmartSeller Excel here</h3>
+      <p style="color:var(--dim);font-size:13px;line-height:1.8">Upload your 3-sheet file — no changes to your Excel needed.<br>Dashboard computes all KPIs directly from your raw data.</p>
+      <div class="schema-list">
+        <span class="schema-pill">Product Sales</span>
+        <span class="schema-pill">OUTLET VISIT</span>
+        <span class="schema-pill">ATTENDANCE REPORT</span>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────────────
+const REGIONS = ['NORTH','LAGOS','EAST','WEST','Key Acct'];
+const RCOLORS = { NORTH:'#00e5a0', LAGOS:'#3d9eff', EAST:'#a259ff', WEST:'#f5a623', 'Key Acct':'#ff4757' };
+const LOGIN_MAP = { NOR:'NORTH', LAG:'LAGOS', EST:'EAST', WST:'WEST', KAT:'Key Acct' };
+const RKEY = { NORTH:'north', LAGOS:'lagos', EAST:'east', WEST:'west', 'Key Acct':'ka' };
+
+let D = null, CH = {};
+
+document.getElementById('date-lbl').textContent =
+  new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// Drag-drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('drag');handleFile(e.dataTransfer.files[0])});
+
+// ─── TAB SWITCH ─────────────────────────────────────────────────
+function sw(id, btn) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ─── FILE LOAD ───────────────────────────────────────────────────
+function handleFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'binary', cellDates:true});
+      D = parseWorkbook(wb);
+      document.getElementById('file-chip').textContent = '📎 '+file.name;
+      document.getElementById('file-chip').style.display = 'inline-block';
+      renderAll();
+      toast('✓ Loaded: '+file.name);
+    } catch(err) { console.error(err); alert('Error: '+err.message); }
+  };
+  r.readAsBinaryString(file);
+}
+
+// ─── PARSE ───────────────────────────────────────────────────────
+function regionFromLogin(login) {
+  if (!login) return null;
+  // Try 3-char then 3-char from longer prefixes
+  const pfx3 = String(login).slice(0,3).toUpperCase();
+  return LOGIN_MAP[pfx3] || null;
+}
+
+function parseWorkbook(wb) {
+  // Init
+  const reg = {};
+  for (const r of REGIONS) reg[r] = {revenue:0, cases:0, custsSold:new Set(), outlets:new Set(), att:new Set()};
+  const reps = {};
+  const daily = {}; // region -> date -> revenue
+  const dailyAll = {};
+
+  // ── Product Sales ───────────────────────────────────────────────
+  // order_date[0] salesman_code[1] fulname[2] cust_code[3] cust_name[4]
+  // cust_channel[5] region_code[6] cust_region[7] region_description[8]
+  // channel_description[9] sku_code[10] sku_description[11]
+  // sku_quantity[12] total_amount[13]
+  const shS = wb.Sheets['Product Sales'];
+  if (shS) {
+    const rows = XLSX.utils.sheet_to_json(shS, {header:1, defval:null});
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || row[0] == null) continue;
+      let date = row[0];
+      if (date instanceof Date) date = date.toISOString().split('T')[0];
+      else date = String(date).split('T')[0].split(' ')[0];
+      const code = String(row[1]||'').trim();
+      const name = String(row[2]||'').trim();
+      const cust = String(row[3]||'').trim();
+      const rgn  = String(row[8]||'').trim().toUpperCase();
+      const qty  = Number(row[12])||0;
+      const amt  = parseFloat(row[13])||0;
+      if (!reg[rgn]) continue;
+      reg[rgn].revenue += amt;
+      reg[rgn].cases   += qty;
+      reg[rgn].custsSold.add(cust);
+      if (!daily[rgn]) daily[rgn] = {};
+      daily[rgn][date] = (daily[rgn][date]||0) + amt;
+      dailyAll[date] = (dailyAll[date]||0) + amt;
+      if (!reps[code]) reps[code] = {name, region:rgn, revenue:0, cases:0, custsSold:new Set(), outlets:new Set()};
+      reps[code].revenue  += amt;
+      reps[code].cases    += qty;
+      reps[code].custsSold.add(cust);
+      reps[code].name    = name;
+      reps[code].region  = rgn;
+    }
+  }
+
+  // ── Outlet Visit ───────────────────────────────────────────────
+  // visitcode[0] cust_name[1] cust_code[2] salesman_code[3] login[4]
+  const shV = wb.Sheets['OUTLET VISIT '] || wb.Sheets['OUTLET VISIT'];
+  if (shV) {
+    const rows = XLSX.utils.sheet_to_json(shV, {header:1, defval:null});
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || !row[0]) continue;
+      const cust  = String(row[1]||'').trim();
+      const code  = String(row[3]||'').trim();
+      const login = String(row[4]||'').trim();
+      const rgn   = regionFromLogin(login);
+      if (!rgn) continue;
+      reg[rgn].outlets.add(cust);
+      if (reps[code]) reps[code].outlets.add(cust);
+      else { reps[code] = {name:'',region:rgn,revenue:0,cases:0,custsSold:new Set(),outlets:new Set()}; reps[code].outlets.add(cust); }
+    }
+  }
+
+  // ── Attendance ─────────────────────────────────────────────────
+  // visitcode[0] salesman_code[1] login[2] fullname[3] startdate[4] enddate[5] visit_starttime[6]
+  const shA = wb.Sheets['ATTENDANCE REPORT '] || wb.Sheets['ATTENDANCE REPORT'];
+  if (shA) {
+    const rows = XLSX.utils.sheet_to_json(shA, {header:1, defval:null});
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || !row[0]) continue;
+      const code  = String(row[1]||'').trim();
+      const login = String(row[2]||'').trim();
+      const name  = String(row[3]||'').trim();
+      if (code === '9999') continue;
+      const rgn = regionFromLogin(login);
+      if (!rgn) continue;
+      reg[rgn].att.add(code);
+      if (!reps[code]) reps[code] = {name, region:rgn, revenue:0, cases:0, custsSold:new Set(), outlets:new Set()};
+      reps[code].name   = reps[code].name || name;
+      reps[code].region = rgn;
+    }
+  }
+
+  // ── Finalize ───────────────────────────────────────────────────
+  for (const r of REGIONS) {
+    reg[r].attCount  = reg[r].att.size;
+    reg[r].metCount  = reg[r].outlets.size;
+    reg[r].soldCount = reg[r].custsSold.size;
+    reg[r].conv      = reg[r].metCount > 0 ? reg[r].soldCount/reg[r].metCount*100 : 0;
+  }
+  for (const code of Object.keys(reps)) {
+    const rep = reps[code];
+    rep.outletCount = rep.outlets.size;
+    rep.soldCount   = rep.custsSold.size;
+    rep.conv        = rep.outletCount > 0 ? rep.soldCount/rep.outletCount*100 : 0;
+  }
+
+  const totalRev   = Object.values(reg).reduce((s,r)=>s+r.revenue,0);
+  const totalCases = Object.values(reg).reduce((s,r)=>s+r.cases,0);
+  const totalAtt   = REGIONS.reduce((s,r)=>s+reg[r].attCount,0);
+  const totalMet   = REGIONS.reduce((s,r)=>s+reg[r].metCount,0);
+  const totalSold  = REGIONS.reduce((s,r)=>s+reg[r].soldCount,0);
+
+  return { overall:{revenue:totalRev,cases:totalCases,att:totalAtt,met:totalMet,sold:totalSold}, regions:reg, reps, daily, dailyAll };
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────
+function renderAll() {
+  renderOverview();
+  renderGMD();
+  for (const r of REGIONS) renderRegion(r);
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────
+const fm = n => '₦'+Number(n||0).toLocaleString('en-NG',{maximumFractionDigits:0});
+const fn = n => Number(n||0).toLocaleString();
+const fp = n => Number(n||0).toFixed(1)+'%';
+function killCh(id){if(CH[id]){CH[id].destroy();delete CH[id];}}
+
+const COPTS = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{display:false}, tooltip:{backgroundColor:'#0c1117',borderColor:'#1e3045',borderWidth:1,titleColor:'#4a7a6a',bodyColor:'#e8f4f0'}},
+  scales:{
+    x:{grid:{color:'#1e3045'},ticks:{color:'#4a7a6a',font:{size:10,family:'Space Mono'}}},
+    y:{grid:{color:'#1e3045'},ticks:{color:'#4a7a6a',font:{size:10,family:'Space Mono'},callback:v=>Number(v).toLocaleString()}}
+  }
+};
+
+function barCh(id, labels, data, colors) {
+  killCh(id);
+  const opts = JSON.parse(JSON.stringify(COPTS));
+  CH[id] = new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{labels, datasets:[{data, backgroundColor:Array.isArray(colors)?colors.map(c=>c+'44'):colors+'44', borderColor:colors, borderWidth:2, borderRadius:8, borderSkipped:false}]},
+    options:opts
+  });
+}
+
+function lineCh(id, labels, datasets) {
+  killCh(id);
+  const opts = JSON.parse(JSON.stringify(COPTS));
+  opts.plugins.legend = {display:datasets.length>1, labels:{color:'#4a7a6a',font:{size:10,family:'Space Mono'},boxWidth:12}};
+  CH[id] = new Chart(document.getElementById(id), {
+    type:'line',
+    data:{labels, datasets:datasets.map(ds=>({label:ds.label,data:ds.data,borderColor:ds.color,backgroundColor:ds.color+'15',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:ds.color,borderWidth:2}))},
+    options:opts
+  });
+}
+
+function convBadge(pct){
+  const cls = pct>=65?'conv-good':pct>=40?'conv-mid':'conv-low';
+  return `<span class="conv-badge ${cls}">${fp(pct)}</span>`;
+}
+
+function progBar(pct, color){
+  pct = Math.min(pct,100);
+  return `<div class="prog"><div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div><span class="prog-val" style="color:${color}">${pct.toFixed(1)}%</span></div>`;
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────────
+function renderOverview(){
+  document.getElementById('ov-empty').style.display='none';
+  document.getElementById('ov-body').style.display='block';
+  const o = D.overall;
+  const dates = Object.keys(D.dailyAll).sort();
+  if(dates.length) document.getElementById('ov-period').textContent = dates[0]+' → '+dates[dates.length-1];
+
+  document.getElementById('ov-kpis').innerHTML = [
+    {l:'Total MTD Revenue',  v:fm(o.revenue),  vc:'c-grn', c:'',  s:'All Regions'},
+    {l:'Total Cases Sold',   v:fn(o.cases),    vc:'',      c:'',  s:'Units shipped'},
+    {l:'Active Reps Today',  v:o.att,           vc:'c-blu', c:'b', s:'Checked in'},
+    {l:'Outlets Visited',    v:fn(o.met),       vc:'',      c:'',  s:'Unique MTD'},
+    {l:'Customers Sold To',  v:fn(o.sold),      vc:'c-amb', c:'a', s:'Unique MTD'},
+    {l:'Overall Conv. Rate', v:fp(o.met>0?o.sold/o.met*100:0), vc:'c-pur', c:'p', s:'Sold ÷ Visited'},
+  ].map(k=>`<div class="kc ${k.c}"><div class="kc-label">${k.l}</div><div class="kc-value ${k.vc}">${k.v}</div><div class="kc-sub">${k.s}</div></div>`).join('');
+
+  const rL  = REGIONS.filter(r=>r!=='Key Acct');
+  const rC  = rL.map(r=>RCOLORS[r]);
+  const aL  = REGIONS;
+  const aC  = aL.map(r=>RCOLORS[r]);
+  setTimeout(()=>{
+    barCh('ch-ov-rev',   rL, rL.map(r=>D.regions[r].revenue),  rC);
+    barCh('ch-ov-cases', rL, rL.map(r=>D.regions[r].cases),    rC);
+    barCh('ch-ov-att',   aL, aL.map(r=>D.regions[r].attCount), aC);
+    barCh('ch-ov-conv',  aL, aL.map(r=>D.regions[r].conv),     aC);
+  }, 80);
+
+  const totalRev = o.revenue||1;
+  document.getElementById('ov-tbl').innerHTML = REGIONS.map(r=>{
+    const rd = D.regions[r];
+    return `<tr>
+      <td><span style="color:${RCOLORS[r]};font-family:var(--fn);font-weight:700">${r}</span></td>
+      <td>${fm(rd.revenue)}</td><td>${fn(rd.cases)}</td><td>${rd.attCount}</td>
+      <td>${fn(rd.metCount)}</td><td>${fn(rd.soldCount)}</td>
+      <td>${convBadge(rd.conv)}</td>
+      <td>${progBar(rd.revenue/totalRev*100, RCOLORS[r])}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── GMD ─────────────────────────────────────────────────────────
+function renderGMD(){
+  document.getElementById('gmd-empty').style.display='none';
+  document.getElementById('gmd-body').style.display='block';
+  const o = D.overall;
+  const topR = REGIONS.reduce((b,r)=>D.regions[r].revenue>D.regions[b].revenue?r:b, REGIONS[0]);
+  document.getElementById('gmd-headline').textContent = `${topR} leads with ${fm(D.regions[topR].revenue)} MTD`;
+  document.getElementById('gmd-subhead').textContent  = `${o.att} reps active · ${fn(o.sold)} customers served · Conv: ${fp(o.met>0?o.sold/o.met*100:0)}`;
+
+  document.getElementById('gmd-kpis').innerHTML = [
+    {l:'MTD Total Revenue', v:fm(o.revenue),  vc:'c-amb', c:'a'},
+    {l:'Total Cases Sold',  v:fn(o.cases),    vc:'',      c:''},
+    {l:'Active Reps Today', v:o.att,           vc:'c-blu', c:'b'},
+    {l:'Outlets Visited',   v:fn(o.met),       vc:'',      c:''},
+    {l:'Customers Sold',    v:fn(o.sold),      vc:'c-grn', c:''},
+    {l:'Avg Conv. Rate',    v:fp(o.met>0?o.sold/o.met*100:0), vc:'c-pur', c:'p'},
+  ].map(k=>`<div class="kc ${k.c}"><div class="kc-label">${k.l}</div><div class="kc-value ${k.vc}">${k.v}</div></div>`).join('');
+
+  const dates = Object.keys(D.dailyAll).sort();
+  const dlbls = dates.map(d=>d.slice(5));
+  const aC = REGIONS.map(r=>RCOLORS[r]);
+  setTimeout(()=>{
+    barCh('ch-gmd-rev',   REGIONS, REGIONS.map(r=>D.regions[r].revenue), aC);
+    barCh('ch-gmd-cases', REGIONS, REGIONS.map(r=>D.regions[r].cases),   aC);
+    barCh('ch-gmd-conv',  REGIONS, REGIONS.map(r=>D.regions[r].conv),    aC);
+    lineCh('ch-gmd-trend', dlbls, [
+      {label:'NORTH', data:dates.map(d=>D.daily['NORTH']?.[d]||0), color:'#00e5a0'},
+      {label:'EAST',  data:dates.map(d=>D.daily['EAST']?.[d] ||0), color:'#a259ff'},
+      {label:'WEST',  data:dates.map(d=>D.daily['WEST']?.[d] ||0), color:'#f5a623'},
+      {label:'LAGOS', data:dates.map(d=>D.daily['LAGOS']?.[d]||0), color:'#3d9eff'},
+    ]);
+  }, 80);
+
+  document.getElementById('gmd-tbl').innerHTML = REGIONS.map(r=>{
+    const rd = D.regions[r];
+    return `<tr>
+      <td style="color:${RCOLORS[r]};font-weight:700;font-family:var(--fn)">${r}</td>
+      <td>${fm(rd.revenue)}</td><td>${fn(rd.cases)}</td>
+      <td>${rd.attCount}</td><td>${convBadge(rd.conv)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── REGION VIEW ─────────────────────────────────────────────────
+function renderRegion(regName){
+  const key   = RKEY[regName];
+  const el    = document.getElementById('rg-'+key);
+  const rd    = D.regions[regName];
+  const color = RCOLORS[regName];
+
+  // All reps in this region (from any data source)
+  const reps = Object.entries(D.reps)
+    .filter(([,rep])=>rep.region===regName)
+    .map(([code,rep])=>({code,...rep}))
+    .sort((a,b)=>b.revenue-a.revenue);
+
+  const topReps = reps.slice(0,5);
+  const dates   = Object.keys(D.daily[regName]||{}).sort();
+  const dailyV  = dates.map(d=>(D.daily[regName]||{})[d]||0);
+
+  el.innerHTML = `
+    <div class="sh">
+      <div class="sh-title">${regName}</div>
+      <span class="sh-badge badge-grn">MTD</span>
+      <span class="sh-meta">${reps.length} Reps</span>
+    </div>
+    <div class="kg">
+      <div class="kc">  <div class="kc-label">MTD Revenue</div>      <div class="kc-value c-grn">${fm(rd.revenue)}</div></div>
+      <div class="kc">  <div class="kc-label">Cases Sold</div>        <div class="kc-value">${fn(rd.cases)}</div></div>
+      <div class="kc a"><div class="kc-label">Attendance</div>        <div class="kc-value c-amb">${rd.attCount}<span style="font-size:16px;color:var(--dim)"> reps</span></div></div>
+      <div class="kc b"><div class="kc-label">Outlets Met</div>       <div class="kc-value c-blu">${fn(rd.metCount)}</div></div>
+      <div class="kc">  <div class="kc-label">Customers Sold To</div> <div class="kc-value">${fn(rd.soldCount)}</div></div>
+      <div class="kc p"><div class="kc-label">Conversion Rate</div>   <div class="kc-value c-pur">${fp(rd.conv)}</div></div>
+    </div>
+    ${topReps.length>0?`
+    <div style="font-family:var(--fn);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:${color}">▪</span> Top 5 Performers</div>
+    <div class="top-cards">
+      ${topReps.map((rep,i)=>`<div class="top-card">
+        <div class="top-card-rank">#${i+1} TOP PERFORMER</div>
+        <div class="top-card-name">${rep.name||rep.code}</div>
+        <div class="top-card-val" style="color:${color}">${fm(rep.revenue)}</div>
+        <div class="top-card-sub">${fn(rep.cases)} cases · ${fn(rep.soldCount)} customers</div>
+      </div>`).join('')}
+    </div>` : ''}
+    <div class="cg cg-2">
+      <div class="cc"><div class="cc-title"><span class="acc">▪</span> Daily Revenue Trend</div><div class="chart-wrap"><canvas id="ch-${key}-trend"></canvas></div></div>
+      <div class="cc"><div class="cc-title"><span class="acc">▪</span> Top Reps by Revenue</div><div class="chart-wrap"><canvas id="ch-${key}-top"></canvas></div></div>
+    </div>
+    <div class="tb">
+      <div class="tb-head"><span style="color:${color}">▪</span> Full Rep Scorecard
+        <span class="tb-count">${reps.length} REPS</span>
+      </div>
+      <table><thead><tr>
+        <th>#</th><th>Code</th><th>Name</th><th>Revenue</th><th>Cases</th>
+        <th>Outlets Met</th><th>Customers Sold</th><th>Conversion</th>
+      </tr></thead><tbody>
+        ${reps.map((rep,i)=>`<tr>
+          <td style="color:var(--dim)">${i+1}</td>
+          <td style="color:${color}">${rep.code}</td>
+          <td class="td-name">${rep.name||'—'}</td>
+          <td style="color:var(--grn)">${fm(rep.revenue)}</td>
+          <td>${fn(rep.cases)}</td>
+          <td>${fn(rep.outletCount)}</td>
+          <td>${fn(rep.soldCount)}</td>
+          <td>${convBadge(rep.conv)}</td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+  `;
+
+  setTimeout(()=>{
+    if (dates.length>0) lineCh('ch-'+key+'-trend', dates.map(d=>d.slice(5)), [{label:regName,data:dailyV,color}]);
+    if (topReps.length>0) barCh('ch-'+key+'-top', topReps.map(r=>r.name.split(' ')[0]||r.code), topReps.map(r=>r.revenue), color);
+  }, 100);
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+</script>
+</body>
+</html>
